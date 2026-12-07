@@ -52,6 +52,8 @@ const RegeneratePassword = async (req, res) => {
     // Mettre à jour le mot de passe
     user.password = hashedPassword;
     user.plainPassword = plainPassword;
+    user.passwordOrigin = 'admin';
+    user.passwordChangedAt = new Date();
     await user.save();
 
     await writeAudit({

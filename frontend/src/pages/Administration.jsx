@@ -40,6 +40,7 @@ function Administration() {
   const [userToDelete, setUserToDelete] = useState(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [revealedPasswords, setRevealedPasswords] = useState({});
+  const [copiedKey, setCopiedKey] = useState('');
   
   const navigate = useNavigate();
   const apiUrl = import.meta.env.VITE_API_URL;
@@ -122,6 +123,7 @@ function Administration() {
         nom: response.data.user.nom,
         prenom: response.data.user.prenom,
         email: response.data.user.email,
+        telephone: response.data.user.telephone || formData.telephone,
         password: response.data.password,
         role: response.data.user.role
       });
@@ -257,9 +259,97 @@ function Administration() {
     }
   };
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    alert('Copié dans le presse-papiers !');
+  const copyToClipboard = (text, key = 'plain') => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((current) => (current === key ? '' : current)), 2000);
+    }).catch(() => {
+      setError(locale === 'en' ? 'Could not copy the message.' : 'Impossible de copier le message.');
+    });
+  };
+
+  const credentialsMessage = (person) => {
+    const name = [person.prenom, person.nom].filter(Boolean).join(' ').trim();
+    const password = person.password || person.plainPassword;
+    const url = `${window.location.origin}/login-page`;
+    const resetUrl = `${window.location.origin}/forgot-password`;
+    if (locale === 'en') {
+      return [
+        `Hello${name ? ` ${name}` : ''},`,
+        '',
+        'These are your sign-in details for WEDD.',
+        '',
+        `Email: ${person.email}`,
+        `Password: ${password}`,
+        '',
+        `Sign-in page: ${url}`,
+        '',
+        'You can change this password at any time. To choose a new one, open the forgotten password page:',
+        resetUrl,
+        '',
+        'Please keep this message. It contains the email and password used to sign in to WEDD.',
+      ].join('\n');
+    }
+    return [
+      `Bonjour${name ? ` ${name}` : ''},`,
+      '',
+      'Voici vos identifiants pour vous connecter à WEDD.',
+      '',
+      `Email : ${person.email}`,
+      `Mot de passe : ${password}`,
+      '',
+      `Page de connexion : ${url}`,
+      '',
+      'Vous pouvez modifier ce mot de passe entre-temps. Pour en choisir un nouveau, ouvrez la page mot de passe oublié :',
+      resetUrl,
+      '',
+      'Conservez ce message. Il contient l’email et le mot de passe qui permettent de se connecter à WEDD.',
+    ].join('\n');
+  };
+
+  const whatsappNumber = (telephone) => {
+    const digits = String(telephone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('00')) return digits.slice(2);
+    if (digits.startsWith('237')) return digits;
+    if (digits.startsWith('0')) return `237${digits.slice(1)}`;
+    if (digits.length <= 9) return `237${digits}`;
+    return digits;
+  };
+
+  const shareButtons = (person, password, key) => {
+    const message = credentialsMessage({ ...person, password });
+    const phone = whatsappNumber(person.telephone);
+    const subject = locale === 'en' ? 'Your WEDD sign-in details' : 'Vos identifiants pour vous connecter à WEDD';
+    const mailto = `mailto:${person.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+    const buttonClass = 'inline-flex items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40';
+    return (
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={!password}
+          onClick={() => copyToClipboard(message, key)}
+          className={`${buttonClass} border-emerald-300 text-emerald-800 hover:bg-emerald-50`}
+        >
+          {copiedKey === key ? t('staff.copied') : t('staff.copy')}
+        </button>
+        <a
+          href={password ? mailto : undefined}
+          className={`${buttonClass} border-sky-300 text-sky-800 hover:bg-sky-50 ${password ? '' : 'pointer-events-none opacity-40'}`}
+        >
+          {t('staff.sendEmail')}
+        </a>
+        <button
+          type="button"
+          disabled={!password || !phone}
+          title={!phone ? t('staff.noPhone') : undefined}
+          onClick={() => window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')}
+          className={`${buttonClass} border-green-300 bg-green-600 text-white hover:bg-green-700`}
+        >
+          {t('staff.sendWhatsapp')}
+        </button>
+      </div>
+    );
   };
 
   const togglePasswordVisibility = (userId) => {
@@ -272,6 +362,25 @@ function Administration() {
   const maskPassword = (password) => {
     if (!password) return '••••••••';
     return '•'.repeat(password.length);
+  };
+
+  const passwordOriginOf = (user) => {
+    if (user.passwordOrigin === 'user' || user.passwordOrigin === 'admin') return user.passwordOrigin;
+    return user.plainPassword ? 'admin' : '';
+  };
+
+  const visiblePassword = (user) => (
+    passwordOriginOf(user) === 'admin' ? (user.plainPassword || '') : ''
+  );
+
+  const passwordStamp = (user) => {
+    const origin = passwordOriginOf(user);
+    if (!origin) return null;
+    const at = user.passwordChangedAt || (origin === 'admin' ? user.createdAt : null);
+    return {
+      origin,
+      when: at ? new Date(at).toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short' }) : '',
+    };
   };
 
   return (
@@ -538,14 +647,9 @@ function Administration() {
                   {newPassword && (
                     <div className="mt-3 bg-yellow-50 border-2 border-yellow-300 rounded-lg p-3 md:p-4">
                       <p className="text-xs md:text-sm text-gray-600 mb-2">⚠️ Nouveau mot de passe généré:</p>
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                        <p className="font-mono text-base md:text-lg font-bold text-gray-800 break-all">{newPassword}</p>
-                        <button
-                          onClick={() => copyToClipboard(newPassword)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white px-3 md:px-4 py-2 rounded text-xs md:text-sm whitespace-nowrap"
-                        >
-                          📋 Copier
-                        </button>
+                      <p className="font-mono text-base md:text-lg font-bold text-gray-800 break-all">{newPassword}</p>
+                      <div className="mt-3">
+                        {shareButtons(editingUser, newPassword, 'regen')}
                       </div>
                       <p className="text-xs text-red-600 mt-2 font-semibold">
                         ⚠️ IMPORTANT: Notez ce mot de passe ! Il ne sera plus affiché après fermeture.
@@ -582,6 +686,7 @@ function Administration() {
           <div className="bg-white rounded-lg shadow-md overflow-hidden">
             <div className="p-4 md:p-6 border-b border-gray-200">
               <h2 className="text-lg md:text-xl font-semibold">{t('staff.created')}</h2>
+              <p className="mt-1 text-sm text-gray-500">{t('staff.shareNote')}</p>
             </div>
             {loading ? (
               <div className="p-8 text-center">
@@ -593,212 +698,86 @@ function Administration() {
                 <p>{t('staff.empty')}</p>
               </div>
             ) : (
-              <>
-                {/* Version Desktop - Tableau */}
-                <div className="hidden md:block overflow-x-auto w-full">
-                  <table className="w-full min-w-[800px]">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('admin.user')}</th>
-                        <th className="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('admin.contact')}</th>
-                        <th className="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('register.phone')}</th>
-                        <th className="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('admin.role')}</th>
-                        <th className="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('admin.status')}</th>
-                        <th className="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('staff.password')}</th>
-                        <th className="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('staff.createdOn')}</th>
-                        <th className="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('common.actions')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                      {staffUsers.map((user) => (
-                        <tr key={user._id} className="hover:bg-gray-50">
-                          <td className="px-4 md:px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                            {user.prenom} {user.nom}
-                          </td>
-                          <td className="px-4 md:px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {user.email}
-                          </td>
-                          <td className="px-4 md:px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {user.telephone}
-                          </td>
-                          <td className="px-4 md:px-6 py-4 whitespace-nowrap">
-                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                              user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
-                              user.role === 'chef_protocole' ? 'bg-purple-100 text-purple-800' :
-                              'bg-green-100 text-green-800'
-                            }`}>
-                              {t(`role.${user.role}`)}
-                            </span>
-                          </td>
-                          <td className="px-4 md:px-6 py-4 whitespace-nowrap">
-                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${user.actif === false ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}`}>
-                              {user.actif === false ? t('common.inactive') : t('common.active')}
-                            </span>
-                          </td>
-                          <td className="px-4 md:px-6 py-4">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-sm font-mono text-gray-700 min-w-[80px] break-all">
-                                {revealedPasswords[user._id] 
-                                  ? (user.plainPassword || 'Non défini') 
-                                  : maskPassword(user.plainPassword || '••••••••')}
-                              </span>
-                              {(user.plainPassword || user.plainPassword === '') && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      togglePasswordVisibility(user._id);
-                                    }}
-                                    className="text-blue-600 hover:text-blue-800 text-xs px-2 py-1 rounded border border-blue-300 hover:bg-blue-50 whitespace-nowrap transition-colors cursor-pointer"
-                                    title={revealedPasswords[user._id] ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                                  >
-                                    {revealedPasswords[user._id] ? '👁️ Masquer' : '👁️ Afficher'}
-                                  </button>
-                                  {user.plainPassword && (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        copyToClipboard(user.plainPassword);
-                                      }}
-                                      className="text-green-600 hover:text-green-800 text-xs px-2 py-1 rounded border border-green-300 hover:bg-green-50 whitespace-nowrap transition-colors cursor-pointer"
-                                      title="Copier le mot de passe"
-                                    >
-                                      📋 Copier
-                                    </button>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-4 md:px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {new Date(user.createdAt).toLocaleDateString('fr-FR')}
-                          </td>
-                          <td className="px-4 md:px-6 py-4 text-sm font-medium">
-                            <div className="flex gap-2 flex-wrap">
-                              <button
-                                type="button"
-                                onClick={() => toggleStaff(user)}
-                                className="text-rose-700 hover:text-white px-3 py-1 rounded border border-rose-300 hover:bg-rose-500 whitespace-nowrap"
-                              >
-                                {user.actif === false ? t('admin.activate') : t('admin.deactivate')}
-                              </button>
-                              <button
-                                onClick={() => handleEdit(user)}
-                                className="text-blue-600 hover:text-blue-900 px-3 py-1 rounded border border-blue-300 hover:bg-blue-50 whitespace-nowrap"
-                              >
-                                ✏️ Modifier
-                              </button>
-                              <button
-                                onClick={() => handleDelete(user)}
-                                className="text-red-600 hover:text-red-900 px-3 py-1 rounded border border-red-300 hover:bg-red-50 whitespace-nowrap"
-                              >
-                                🗑️ Supprimer
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Version Mobile - Cards */}
-                <div className="md:hidden divide-y divide-gray-200">
-                  {staffUsers.map((user) => (
-                    <div key={user._id} className="p-4 hover:bg-gray-50">
-                      <div className="flex justify-between items-start mb-3">
-                        <div className="flex-1">
-                          <h3 className="text-base font-semibold text-gray-900">
-                            {user.prenom} {user.nom}
-                          </h3>
-                          <p className="text-sm text-gray-500 mt-1">{user.email}</p>
-                          <p className="text-sm text-gray-500">{user.telephone}</p>
-                        </div>
-                        <span className={`px-2 py-1 text-xs font-semibold rounded-full ml-2 ${
-                          user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
-                          user.role === 'chef_protocole' ? 'bg-purple-100 text-purple-800' :
-                          'bg-green-100 text-green-800'
-                        }`}>
-                          {user.role === 'manager' ? 'Manager' :
-                           user.role === 'chef_protocole' ? 'Chef Protocole' :
-                           'Protocole'}
-                        </span>
-                      </div>
-                      
-                      <div className="mb-3">
-                        <p className="text-xs text-gray-500 mb-1">Mot de passe:</p>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-mono text-gray-700 break-all">
-                            {revealedPasswords[user._id] 
-                              ? (user.plainPassword || 'Non défini') 
-                              : maskPassword(user.plainPassword || '••••••••')}
+              <div className="divide-y divide-gray-100">
+                {staffUsers.map((user) => (
+                  <article key={user._id} className="p-4 md:p-5">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-base font-semibold text-gray-900">{user.prenom} {user.nom}</h3>
+                          <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
+                            user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
+                            user.role === 'chef_protocole' ? 'bg-purple-100 text-purple-800' :
+                            'bg-green-100 text-green-800'
+                          }`}>
+                            {t(`role.${user.role}`)}
                           </span>
-                          {(user.plainPassword || user.plainPassword === '') && (
+                          <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${user.actif === false ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}`}>
+                            {user.actif === false ? t('common.inactive') : t('common.active')}
+                          </span>
+                        </div>
+                        <p className="mt-1 break-all text-sm text-gray-600">{user.email}</p>
+                        <p className="text-sm text-gray-500">
+                          {user.telephone || '—'} · {t('staff.createdOn')} {new Date(user.createdAt).toLocaleDateString(locale)}
+                        </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium uppercase tracking-wide text-gray-400">{t('staff.password')}</span>
+                          {visiblePassword(user) ? (
                             <>
+                              <span className="font-mono text-sm text-gray-800 break-all">
+                                {revealedPasswords[user._id]
+                                  ? visiblePassword(user)
+                                  : maskPassword(visiblePassword(user))}
+                              </span>
                               <button
                                 type="button"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  togglePasswordVisibility(user._id);
-                                }}
-                                className="text-blue-600 hover:text-blue-800 text-xs px-2 py-1 rounded border border-blue-300 hover:bg-blue-50 transition-colors"
-                                title={revealedPasswords[user._id] ? 'Masquer' : 'Afficher'}
+                                onClick={() => togglePasswordVisibility(user._id)}
+                                className="rounded-lg border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50"
                               >
-                                {revealedPasswords[user._id] ? '👁️' : '👁️'}
+                                {revealedPasswords[user._id] ? t('staff.hide') : t('staff.show')}
                               </button>
-                              {user.plainPassword && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    copyToClipboard(user.plainPassword);
-                                  }}
-                                  className="text-green-600 hover:text-green-800 text-xs px-2 py-1 rounded border border-green-300 hover:bg-green-50 transition-colors"
-                                  title="Copier"
-                                >
-                                  📋
-                                </button>
-                              )}
                             </>
+                          ) : (
+                            <span className="text-sm text-amber-800">{t('staff.passwordHidden')}</span>
                           )}
                         </div>
+                        {passwordStamp(user) ? (
+                          <p className={`mt-2 rounded-lg px-3 py-2 text-sm ${passwordStamp(user).origin === 'user' ? 'border border-amber-300 bg-amber-50 text-amber-950' : 'bg-gray-50 text-gray-600'}`}>
+                            <span className="font-medium">{passwordStamp(user).origin === 'user' ? t('staff.byUser') : t('staff.byAdmin')}</span>
+                            {passwordStamp(user).when ? <span className="mt-0.5 block text-xs">{passwordStamp(user).when}</span> : null}
+                          </p>
+                        ) : null}
+                        <div className="mt-3">
+                          {shareButtons(user, visiblePassword(user), user._id)}
+                        </div>
                       </div>
-
-                      <div className="flex justify-between items-center text-xs text-gray-500 mb-3">
-                        <span>Créé le: {new Date(user.createdAt).toLocaleDateString('fr-FR')}</span>
-                      </div>
-
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2 lg:w-36 lg:flex-col">
                         <button
                           type="button"
                           onClick={() => toggleStaff(user)}
-                          className="flex-1 text-rose-700 hover:text-white px-3 py-2 rounded border border-rose-300 hover:bg-rose-500 text-sm font-medium"
+                          className="rounded-lg border border-rose-300 px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-500 hover:text-white"
                         >
                           {user.actif === false ? t('admin.activate') : t('admin.deactivate')}
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleEdit(user)}
-                          className="flex-1 text-blue-600 hover:text-blue-900 px-3 py-2 rounded border border-blue-300 hover:bg-blue-50 text-sm font-medium"
+                          className="rounded-lg border border-blue-300 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50"
                         >
-                          ✏️ Modifier
+                          {t('staff.edit')}
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDelete(user)}
-                          className="flex-1 text-red-600 hover:text-red-900 px-3 py-2 rounded border border-red-300 hover:bg-red-50 text-sm font-medium"
+                          className="rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
                         >
-                          🗑️ Supprimer
+                          {t('common.delete')}
                         </button>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </>
+                  </article>
+                ))}
+              </div>
             )}
           </div>
 
@@ -864,14 +843,9 @@ function Administration() {
               </div>
               <div className="bg-yellow-50 border-2 border-yellow-300 rounded-lg p-3 md:p-4">
                 <p className="text-xs md:text-sm text-gray-600 mb-2">⚠️ Mot de passe généré:</p>
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <p className="font-mono text-base md:text-lg font-bold text-gray-800 break-all">{newUserInfo.password}</p>
-                  <button
-                    onClick={() => copyToClipboard(newUserInfo.password)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-3 md:px-4 py-2 rounded text-xs md:text-sm whitespace-nowrap"
-                  >
-                    📋 Copier
-                  </button>
+                <p className="font-mono text-base md:text-lg font-bold text-gray-800 break-all">{newUserInfo.password}</p>
+                <div className="mt-3">
+                  {shareButtons(newUserInfo, newUserInfo.password, 'created')}
                 </div>
                 <p className="text-xs text-red-600 mt-2 font-semibold">
                   ⚠️ IMPORTANT: Notez ce mot de passe ! Il ne sera plus affiché.

@@ -28,7 +28,14 @@ export const forgotPassword = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     // 4. Met à jour dans la base de données
-    await User.updateOne({ email }, { password: hashedPassword });
+    await User.updateOne({ email }, {
+      $set: {
+        password: hashedPassword,
+        passwordOrigin: 'user',
+        passwordChangedAt: new Date(),
+      },
+      $unset: { plainPassword: 1 },
+    });
 
     await writeAudit({
       action: "password_reset",

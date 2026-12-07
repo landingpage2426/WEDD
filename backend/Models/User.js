@@ -52,6 +52,10 @@ const userSchema = new mongoose.Schema({
   // ⚠️ À utiliser uniquement pour l'affichage, ne jamais exposer via API publique
   plainPassword: { type: String, default: null },
 
+  // "admin" si le client a généré le mot de passe, "user" si le titulaire l'a changé
+  passwordOrigin: { type: String, default: null },
+  passwordChangedAt: { type: Date, default: null },
+
   // Date de création du compte
   createdAt: { type: Date, default: Date.now }
 });

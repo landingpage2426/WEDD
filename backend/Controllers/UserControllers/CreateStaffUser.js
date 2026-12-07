@@ -66,6 +66,8 @@ const CreateStaffUser = async (req, res) => {
       role,
       createdBy,
       plainPassword: plainPassword, // Stocker le mot de passe en clair pour l'affichage
+      passwordOrigin: 'admin',
+      passwordChangedAt: new Date(),
       // Les champs de mariage ne sont pas requis pour les staff
       dateMariage: null,
       lieuMariage: null,

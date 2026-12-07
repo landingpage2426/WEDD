@@ -32,11 +32,18 @@ const EditPassword = async (req, res) => {
       });
     }
 
-    // Hashage et mise à jour
+    // Hashage et mise à jour. Le mot de passe en clair n'est plus conservé.
     const salt = await bcrypt.genSalt(10);
     const hashedNewPassword = await bcrypt.hash(newPassword, salt);
-    user.password = hashedNewPassword;
-    await user.save();
+    const changedAt = new Date();
+    await User.updateOne({ _id: user._id }, {
+      $set: {
+        password: hashedNewPassword,
+        passwordOrigin: 'user',
+        passwordChangedAt: changedAt,
+      },
+      $unset: { plainPassword: 1 },
+    });
 
     await writeAudit({
       action: "password_changed",
