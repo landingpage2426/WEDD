@@ -685,7 +685,16 @@ function Administration() {
           {/* Liste des utilisateurs */}
           <div className="bg-white rounded-lg shadow-md overflow-hidden">
             <div className="p-4 md:p-6 border-b border-gray-200">
-              <h2 className="text-lg md:text-xl font-semibold">{t('staff.created')}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg md:text-xl font-semibold">{t('staff.created')}</h2>
+                {!loading ? (
+                  <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-sm font-semibold text-blue-800">
+                    {staffUsers.length > 1
+                      ? t('staff.countPlural', { n: staffUsers.length })
+                      : t('staff.count', { n: staffUsers.length })}
+                  </span>
+                ) : null}
+              </div>
               <p className="mt-1 text-sm text-gray-500">{t('staff.shareNote')}</p>
             </div>
             {loading ? (
