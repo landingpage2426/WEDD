@@ -41,6 +41,7 @@ function Administration() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [revealedPasswords, setRevealedPasswords] = useState({});
   const [copiedKey, setCopiedKey] = useState('');
+  const [userQuery, setUserQuery] = useState('');
   
   const navigate = useNavigate();
   const apiUrl = import.meta.env.VITE_API_URL;
@@ -383,6 +384,20 @@ function Administration() {
     };
   };
 
+  const normalizeSearch = (value) => String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  const visibleUsers = staffUsers.filter((user) => {
+    const query = userQuery.trim();
+    if (!query) return true;
+    const haystack = normalizeSearch([user.prenom, user.nom, user.email, user.telephone].filter(Boolean).join(' '));
+    const phoneDigits = String(user.telephone || '').replace(/\D/g, '');
+    const queryDigits = query.replace(/\D/g, '');
+    return haystack.includes(normalizeSearch(query)) || (queryDigits.length > 0 && phoneDigits.includes(queryDigits));
+  });
+
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
       {/* Menu gauche */}
@@ -696,6 +711,15 @@ function Administration() {
                 ) : null}
               </div>
               <p className="mt-1 text-sm text-gray-500">{t('staff.shareNote')}</p>
+              {staffUsers.length > 0 ? (
+                <input
+                  type="search"
+                  value={userQuery}
+                  onChange={(event) => setUserQuery(event.target.value)}
+                  placeholder={t('staff.search')}
+                  className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              ) : null}
             </div>
             {loading ? (
               <div className="p-8 text-center">
@@ -706,9 +730,13 @@ function Administration() {
               <div className="p-8 text-center text-gray-500">
                 <p>{t('staff.empty')}</p>
               </div>
+            ) : visibleUsers.length === 0 ? (
+              <div className="p-8 text-center text-gray-500">
+                <p>{t('staff.noResult')}</p>
+              </div>
             ) : (
               <div className="divide-y divide-gray-100">
-                {staffUsers.map((user) => (
+                {visibleUsers.map((user) => (
                   <article key={user._id} className="p-4 md:p-5">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                       <div className="min-w-0 flex-1">
