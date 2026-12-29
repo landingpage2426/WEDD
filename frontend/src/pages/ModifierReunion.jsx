@@ -76,8 +76,8 @@ function ModifierReunion({ onClose, reunion }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
-      <div className="p-8 bg-white rounded-lg shadow-md text-center relative">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black bg-opacity-50 p-0 sm:items-center sm:p-4">
+      <div className="relative w-full max-w-md rounded-t-2xl bg-white p-6 text-center shadow-md sm:rounded-2xl sm:p-8">
         <button onClick={onClose} className="absolute top-2 right-2">
           <img className="w-6 h-6" src={close} alt="close-circle" />
         </button>

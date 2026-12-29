@@ -44,9 +44,9 @@ function Countdown() {
     }
 
     return (
-      <div key={interval} className="flex flex-col items-center mx-2">
+      <div key={interval} className="mx-0.5 flex flex-col items-center sm:mx-2">
         <motion.span
-          className="text-xl md:text-2xl font-bold text-blue-700"
+          className="text-sm font-bold text-blue-700 sm:text-xl md:text-2xl"
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.5 }}
@@ -54,7 +54,7 @@ function Countdown() {
         >
           {timeLeft[interval]}
         </motion.span>
-        <span className="text-xs text-blue-900 capitalize">{interval}</span>
+        <span className="text-[10px] capitalize text-blue-900 sm:text-xs">{interval}</span>
       </div>
     );
   });
@@ -71,7 +71,7 @@ function Countdown() {
         </motion.div>
       ) : (
         <motion.div
-          className="text-xl font-bold text-pink-500"
+          className="text-center text-xs font-bold text-pink-500 sm:text-xl"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.8 }}

@@ -221,11 +221,11 @@ function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Mobile Header */}
-      <header className="bg-gray-100 text-white w-full p-4 flex justify-between items-center md:hidden">
-        <img src={logo} className="h-16 rounded-full" alt="logo-wedd" />
+      <header className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 bg-gray-100 px-3 py-2 md:hidden">
+        <img src={logo} className="h-11 rounded-full" alt="logo-wedd" />
         <Countdown />
         <button
-          className="py-2 px-4 rounded-md bg-blue-700 hover:bg-blue-900 transition-colors"
+          className="rounded-md bg-blue-700 px-3 py-2 text-white hover:bg-blue-900 transition-colors"
           onClick={() => setMenuOpen(!menuOpen)}
         >
           ☰
@@ -270,11 +270,11 @@ function Dashboard() {
         </div>
 
         {/* Main Content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-8 overflow-x-hidden">
+        <main className="flex-1 overflow-x-hidden px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
           {/* Welcome Section */}
           <section className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
             <div className="text-center md:text-left">
-              <h1 className="text-3xl font-semibold text-gray-800">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
                 {t('dashboard.hello')} <span className="text-blue-600">{prenom} {nom}</span>
               </h1>
               <p className="text-gray-600">{t('dashboard.tagline')}</p>

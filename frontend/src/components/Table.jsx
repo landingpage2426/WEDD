@@ -9,10 +9,13 @@ import { handleWhatsAppShare } from '../utils/HandleWhatsAppShare';
 import { handleDownload } from '../utils/HandleDownload';
 import { handleSendEmail } from '../utils/HandleSendEmail';
 import { FiMail } from 'react-icons/fi';
-import { formatInviteDisplayName, formatTitreLabel, getInvitePersonCount, getInvitePhotoUrl, isCouple } from '../utils/invitePeople';
+import { formatInviteDisplayName, getInvitePersonCount, getInvitePhotoUrl, isCouple } from '../utils/invitePeople';
 import BilletPreview from './BilletPreview';
+import GuestDetails from './GuestDetails';
+import { useI18n } from '../i18n/I18nContext';
 
 function Table({ invites, apiUrl, onEditInvite, handleDeleteInvite, userRole, onInviteUpdated }) {
+  const { t, locale } = useI18n();
   const [loadingStates, setLoadingStates] = useState({});
   const [expandedRow, setExpandedRow] = useState(null);
   const [previewInvite, setPreviewInvite] = useState(null);
@@ -57,7 +60,60 @@ function Table({ invites, apiUrl, onEditInvite, handleDeleteInvite, userRole, on
 
   return (
     <div className="overflow-hidden rounded-lg border border-gray-200 shadow-sm">
-      <div className="overflow-x-auto">
+      <div className="space-y-3 bg-rose-50/40 p-3 md:hidden">
+        {invites.length > 0 ? invites.map((invite) => (
+          <article key={invite._id} className="rounded-2xl border border-rose-100 bg-white p-3 shadow-sm">
+            <button
+              type="button"
+              onClick={() => toggleRowExpand(invite._id)}
+              className="flex w-full items-center gap-3 text-left"
+            >
+              <img
+                className="h-11 w-11 shrink-0 rounded-full object-cover"
+                src={getInvitePhotoUrl(invite, apiUrl)}
+                alt={formatInviteDisplayName(invite)}
+                onError={(e) => {
+                  e.target.src = `https://ui-avatars.com/api/?name=${invite.nom} ${invite.prenom}&background=random`;
+                }}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block break-words text-sm font-semibold text-slate-900">{formatInviteDisplayName(invite)}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">
+                  {invite.nomTable ? `Table ${invite.nomTable}` : 'Table à définir'}
+                  {isCouple(invite) ? ' · 2 pers.' : ''}
+                </span>
+              </span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                invite.status === 'P' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+              }`}>
+                {invite.status === 'P' ? 'Présent' : 'Absent'}
+              </span>
+            </button>
+
+            {expandedRow === invite._id && (
+              <div className="mt-3 space-y-3">
+                <GuestDetails invite={invite} apiUrl={apiUrl} t={t} locale={locale} />
+                {(userRole === 'client' || userRole === 'manager') && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => onEditInvite(invite)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700">Modifier</button>
+                    <button type="button" onClick={() => handleDeleteInvite(invite._id)} className="rounded-xl border border-rose-200 px-3 py-2 text-sm font-medium text-rose-700">Supprimer</button>
+                    <button type="button" onClick={(e) => askToggleBilletEnvoye(e, invite)} className="col-span-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700">
+                      {invite.billetEnvoye ? 'Billet envoyé' : 'Marquer comme envoyé'}
+                    </button>
+                    <button type="button" onClick={() => setPreviewInvite(invite)} className="rounded-xl bg-amber-700 px-3 py-2 text-sm font-medium text-white">Aperçu</button>
+                    <button type="button" onClick={() => handleDownload(invite._id, invites, setLoadingStates)} className="rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white">PDF</button>
+                    <button type="button" onClick={() => handleWhatsAppShare(invite, apiUrl, setLoadingStates)} className="rounded-xl bg-green-600 px-3 py-2 text-sm font-medium text-white">WhatsApp</button>
+                    <button type="button" onClick={() => handleSendEmail(invite, apiUrl, setLoadingStates, setSendEmailMessage)} className="rounded-xl bg-purple-600 px-3 py-2 text-sm font-medium text-white">Email</button>
+                  </div>
+                )}
+              </div>
+            )}
+          </article>
+        )) : (
+          <p className="px-2 py-6 text-center text-sm text-slate-500">Aucun invité trouvé</p>
+        )}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-blue-600">
             <tr>
@@ -191,34 +247,19 @@ function Table({ invites, apiUrl, onEditInvite, handleDeleteInvite, userRole, on
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="bg-blue-50"
+                      className="bg-rose-50/60"
                     >
-                      <td colSpan="5" className="px-4 py-4">
+                      <td colSpan="5" className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
                         {sendEmailMessage && (
                           <div className="mb-4 p-3 bg-green-100 text-green-800 rounded">
                             {sendEmailMessage}
                           </div>
                         )}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-4">
+                          <GuestDetails invite={invite} apiUrl={apiUrl} t={t} locale={locale} />
                           <div>
-                            <h4 className="text-sm font-medium text-gray-900 mb-2">Détails de l'invité</h4>
-                            <div className="text-sm text-gray-500 space-y-1">
-                              <p><span className="font-medium">Titre:</span> {formatTitreLabel(invite.titre)}</p>
-                              <p><span className="font-medium">Nom complet:</span> {formatInviteDisplayName(invite) || 'Non spécifié'}</p>
-                              <p><span className="font-medium">Personnes:</span> {getInvitePersonCount(invite)}</p>
-                              <p><span className="font-medium">ID:</span> {invite.inviteId || 'Non spécifié'}</p>
-                              <p><span className="font-medium">Téléphone:</span> +237 {invite.telephone || 'Non spécifié'}</p>
-                              <p><span className="font-medium">Email:</span> {invite.email || "Non spécifié"}</p>
-                              <p><span className="font-medium">Table:</span> {invite.nomTable || 'À définir'}</p>
-                              <p>
-                                <span className="font-medium">Billet:</span>{' '}
-                                {invite.billetEnvoye ? 'Envoyé' : 'Non envoyé'}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex flex-col justify-between">
                             {(userRole === 'client' || userRole === 'manager') && (
-                              <div className="flex flex-wrap gap-3">
+                              <div className="flex flex-wrap gap-2">
                                 <button
                                   onClick={(e) => askToggleBilletEnvoye(e, invite)}
                                   disabled={loadingStates[invite._id] === 'billet'}

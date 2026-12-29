@@ -1,4 +1,5 @@
 import Invite from "../../Models/Invite.js";
+import { actorStamp } from "../../services/actorStamp.js";
 
 const AddInvite = async (req, res) => {
     const {titre ,nom, prenom, telephone, email, nomTable, status} = req.body;
@@ -25,6 +26,7 @@ const AddInvite = async (req, res) => {
             userIdToUse = req.user.createdBy;
         }
 
+        const actor = actorStamp(req.user);
         const newInvite = new Invite({
             titre,
             nom,
@@ -34,6 +36,9 @@ const AddInvite = async (req, res) => {
             nomTable: nomTable ? String(nomTable).trim().toUpperCase() : nomTable,
             status: status === 'P' ? 'P' : 'A',
             image: req.file ? req.file.filename : null,
+            createdAt: new Date(),
+            createdByName: actor.name,
+            createdByRole: actor.role,
             userId: userIdToUse
         });
 

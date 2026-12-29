@@ -93,7 +93,7 @@ function Connexion() {
 
   return (
     <div 
-      className="flex flex-col md:flex-row h-screen bg-gradient-to-br from-pink-50 to-rose-50 overflow-hidden"
+      className="flex min-h-screen flex-col bg-gradient-to-br from-pink-50 to-rose-50 md:h-screen md:flex-row md:overflow-hidden"
       onClick={createHeart}
     >
       <div className="absolute right-4 top-4 z-20">
@@ -166,7 +166,7 @@ function Connexion() {
             <Image
               alt="Logo"
               src={logo}
-              className="mx-auto h-40 md:h-32 w-auto rounded-full mb-5"
+              className="mx-auto mb-5 h-24 w-auto rounded-full md:h-32"
             />
           </motion.div>
           

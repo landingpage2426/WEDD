@@ -30,6 +30,18 @@ const inviteSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    presenceAt: { type: Date, default: null },
+    presenceByName: { type: String, default: null },
+    presenceByRole: { type: String, default: null },
+    exitAt: { type: Date, default: null },
+    exitByName: { type: String, default: null },
+    exitByRole: { type: String, default: null },
+    createdAt: { type: Date, default: null },
+    createdByName: { type: String, default: null },
+    createdByRole: { type: String, default: null },
+    updatedAt: { type: Date, default: null },
+    updatedByName: { type: String, default: null },
+    updatedByRole: { type: String, default: null },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }
 });
 

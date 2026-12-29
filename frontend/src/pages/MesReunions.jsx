@@ -139,11 +139,11 @@ const handleLogout = async () => {
         </div>
 
         {/* ---- MOBILE HEADER + NAVIGATION ---- */}
-        <header className="bg-gray-100 text-white w-full p-4 flex justify-between items-center md:hidden">
-          <img src={logo} className="h-16 rounded-full" alt="logo-wedd" />
+        <header className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 bg-gray-100 px-3 py-2 md:hidden">
+          <img src={logo} className="h-11 rounded-full" alt="logo-wedd" />
           <Countdown />   
           <button
-            className="py-2 px-4 rounded-md bg-blue-700 hover:bg-blue-900 transition-colors"
+            className="rounded-md bg-blue-700 px-3 py-2 text-white hover:bg-blue-900 transition-colors"
             onClick={() => setMenuOpen(!menuOpen)}
           >
           ☰
@@ -172,16 +172,16 @@ const handleLogout = async () => {
         )}
       </AnimatePresence>
 
-        <div className="flex-1 px-4 sm:px-6 lg:px-8 py-8 bg-gray-50">
+        <div className="flex-1 px-3 py-4 sm:px-6 sm:py-8 lg:px-8 bg-gray-50">
   <motion.div 
     className="max-w-7xl mx-auto"
     initial={{ opacity: 0 }}
     animate={{ opacity: 1 }}
     transition={{ duration: 0.5 }}
   >
-    <div className="text-center mb-12">
-      <h1 className="text-3xl font-bold text-gray-800 mb-2">{t('meeting.manage')}</h1>
-      <p className="text-gray-600">{t('meeting.hint')}</p>
+    <div className="mb-6 text-center sm:mb-10">
+      <h1 className="mb-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{t('meeting.manage')}</h1>
+      <p className="text-sm text-slate-600 sm:text-base">{t('meeting.hint')}</p>
     </div>
 
     {/* Search and Filter Section */}
@@ -240,7 +240,45 @@ const handleLogout = async () => {
     </AnimatePresence>
 
     {/* Meetings Table */}
-    <div className="bg-white shadow-sm rounded-lg overflow-hidden">
+    <div className="space-y-3 md:hidden">
+      {filteredReunions && filteredReunions.length > 0 ? (
+        filteredReunions.map((reunion) => (
+          <article key={reunion._id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <p className="text-base font-semibold tracking-tight text-slate-900">{reunion.titre}</p>
+            <p className="mt-1 text-sm text-slate-500">{formatDate(reunion.dateHeure)}</p>
+            <p className="mt-1 break-words text-sm text-slate-600">{reunion.lieu}</p>
+            <div className="mt-3 flex items-center justify-end gap-2">
+              <button
+                onClick={() => {
+                  setSelectedReunion(reunion);
+                  setShowPopupUpdateReunion(true);
+                }}
+                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-blue-700"
+                title="Modifier"
+              >
+                Modifier
+              </button>
+              <button
+                onClick={() => {
+                  setReunionToDelete(reunion._id);
+                  setShowConfirmDelete(true);
+                }}
+                className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-medium text-rose-700"
+                title="Supprimer"
+              >
+                Supprimer
+              </button>
+              <div className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg border border-slate-200">
+                <AjouterAuCalendrierIcon reunion={reunion} />
+              </div>
+            </div>
+          </article>
+        ))
+      ) : (
+        <p className="rounded-2xl bg-white px-4 py-6 text-center text-sm text-slate-500 shadow-sm">Aucune réunion trouvée</p>
+      )}
+    </div>
+    <div className="hidden overflow-hidden rounded-lg bg-white shadow-sm md:block">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-blue-600 text-white">

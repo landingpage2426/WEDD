@@ -406,11 +406,11 @@ function Administration() {
       </div>
 
       {/* Mobile Header */}
-      <header className="bg-gray-100 text-white w-full p-4 flex justify-between items-center md:hidden">
-        <img src={logo} className="h-16 rounded-full" alt="logo-wedd" />
+      <header className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 bg-gray-100 px-3 py-2 md:hidden">
+        <img src={logo} className="h-11 rounded-full" alt="logo-wedd" />
         <Countdown />
         <button
-          className="py-2 px-4 rounded-md bg-blue-700 hover:bg-blue-900 transition-colors"
+          className="rounded-md bg-blue-700 px-3 py-2 text-white hover:bg-blue-900 transition-colors"
           onClick={() => setMenuOpen(!menuOpen)}
         >
           ☰

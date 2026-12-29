@@ -183,6 +183,20 @@ describe('invités', () => {
       .send({ titre: 'M', nom: 'Kamga', prenom: 'Paul', telephone: '699000000', status: 'A' });
 
     expect(created.status).toBe(201);
+    expect(created.body.invite.createdByName).toBe('Jane Doe');
+    expect(created.body.invite.createdByRole).toBe('client');
+    expect(created.body.invite.createdAt).toBeTruthy();
+
+    const edited = await request(app)
+      .put(`/api/edit-invite/${created.body.invite._id}`)
+      .set('Authorization', `Bearer ${session.body.token}`)
+      .send({ titre: 'M', nom: 'Kamga', prenom: 'Paul', telephone: '699000000', status: 'A', nomTable: 'A380' });
+
+    expect(edited.status).toBe(200);
+    expect(edited.body.invite.updatedByName).toBe('Jane Doe');
+    expect(edited.body.invite.updatedByRole).toBe('client');
+    expect(edited.body.invite.updatedAt).toBeTruthy();
+    expect(edited.body.invite.createdByName).toBe('Jane Doe');
 
     const presence = await request(app)
       .post(`/api/invites/${created.body.invite.inviteId}/presence`)
@@ -190,6 +204,9 @@ describe('invités', () => {
 
     expect(presence.status).toBe(200);
     expect(presence.body.invite.status).toBe('P');
+    expect(presence.body.invite.presenceByName).toBe('Jane Doe');
+    expect(presence.body.invite.presenceByRole).toBe('client');
+    expect(presence.body.invite.presenceAt).toBeTruthy();
 
     const logs = await AuditLog.find({ action: 'presence' });
     expect(logs.length).toBe(1);
@@ -201,6 +218,8 @@ describe('invités', () => {
     expect(again.status).toBe(200);
     expect(again.body.dejaPresent).toBe(true);
     expect(again.body.invite.status).toBe('P');
+    expect(again.body.invite.presenceAt).toBe(presence.body.invite.presenceAt);
+    expect(again.body.invite.presenceByName).toBe('Jane Doe');
 
     const exit = await request(app)
       .post(`/api/invites/${created.body.invite.inviteId}/presence`)
@@ -210,6 +229,8 @@ describe('invités', () => {
     expect(exit.status).toBe(200);
     expect(exit.body.markedAbsent).toBe(true);
     expect(exit.body.invite.status).toBe('A');
+    expect(exit.body.invite.exitByName).toBe('Jane Doe');
+    expect(exit.body.invite.presenceByName).toBe('Jane Doe');
     const absences = await AuditLog.find({ action: 'absence' });
     expect(absences.length).toBe(1);
   });
@@ -268,6 +289,52 @@ describe('invités', () => {
     expect(presence.body.code).toBe('ACCOUNT_DISABLED');
     const invite = await Invite.findOne({ inviteId: created.body.invite.inviteId });
     expect(invite.status).toBe('A');
+  });
+
+  it('autorise le scan le jour du mariage et le lendemain, puis le refuse', async () => {
+    await registerClient();
+    const clientSession = await login('client@wedd.test');
+    const created = await request(app)
+      .post('/api/invite')
+      .set('Authorization', `Bearer ${clientSession.body.token}`)
+      .send({ titre: 'M', nom: 'Kamga', prenom: 'Paul', telephone: '699000000', status: 'A' });
+    const inviteId = created.body.invite.inviteId;
+
+    const parisToday = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Paris',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const shiftDay = (ymd, days) => {
+      const [year, month, day] = ymd.split('-').map(Number);
+      return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+    };
+
+    await User.updateOne({ email: 'client@wedd.test' }, { dateMariage: parisToday });
+    const onWeddingDay = await request(app)
+      .get(`/api/invites/${inviteId}`)
+      .set('Authorization', `Bearer ${clientSession.body.token}`);
+    expect(onWeddingDay.status).toBe(200);
+    expect(onWeddingDay.body.isDatePassed).toBe(false);
+
+    const scanOnWeddingDay = await request(app)
+      .post(`/api/invites/${inviteId}/presence`)
+      .set('Authorization', `Bearer ${clientSession.body.token}`);
+    expect(scanOnWeddingDay.status).toBe(200);
+
+    await User.updateOne({ email: 'client@wedd.test' }, { dateMariage: shiftDay(parisToday, -1) });
+    const dayAfter = await request(app)
+      .get(`/api/invites/${inviteId}`)
+      .set('Authorization', `Bearer ${clientSession.body.token}`);
+    expect(dayAfter.body.isDatePassed).toBe(false);
+
+    await User.updateOne({ email: 'client@wedd.test' }, { dateMariage: shiftDay(parisToday, -2) });
+    const closed = await request(app)
+      .post(`/api/invites/${inviteId}/presence`)
+      .set('Authorization', `Bearer ${clientSession.body.token}`);
+    expect(closed.status).toBe(400);
+    expect(closed.body.isDatePassed).toBe(true);
   });
 
   it('refuse le scan quand le client propriétaire est désactivé', async () => {

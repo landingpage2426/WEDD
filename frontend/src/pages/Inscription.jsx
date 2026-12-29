@@ -84,7 +84,7 @@ function Inscription() {
 
   return (
     <div 
-      className="flex flex-col md:flex-row h-screen bg-gradient-to-br from-pink-50 to-rose-50 overflow-hidden"
+      className="flex min-h-screen flex-col bg-gradient-to-br from-pink-50 to-rose-50 md:h-screen md:flex-row md:overflow-hidden"
       onClick={createHeart}
     >
       {/* Animation des coeurs */}
@@ -157,7 +157,7 @@ function Inscription() {
             <Image
               alt="Logo"
               src={logo}
-              className="mx-auto h-40 md:h-32 w-auto rounded-full mt-32 mb-5"
+              className="mx-auto mb-5 mt-4 h-24 w-auto rounded-full md:mt-8 md:h-32"
             />
           </motion.div>
           

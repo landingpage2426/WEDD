@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Countdown from "../components/Countdown";
 import loadingImage from "../assets/img/load.png";
 import { useI18n } from "../i18n/I18nContext";
+import { countInvitePeople, countInvitePeopleByStatus } from "../utils/invitePeople";
 
 const extractInviteId = (decodedText) => {
   try {
@@ -74,6 +75,8 @@ const RechercheInvite = () => {
       setInvitesList(data);
     };
     fetchInvites();
+    const timer = window.setInterval(fetchInvites, 5000);
+    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -339,11 +342,11 @@ useEffect(() => {
         </div>
 
         {/* ---- MOBILE HEADER + NAVIGATION ---- */}
-        <header className="bg-gray-100 text-white w-full p-4 flex justify-between items-center  md:hidden">
-          <img src={logo} className="h-16 rounded-full" alt="logo-wedd" />
+        <header className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 bg-gray-100 px-3 py-2 md:hidden">
+          <img src={logo} className="h-11 rounded-full" alt="logo-wedd" />
           <Countdown />   
           <button
-            className="py-2 px-4 rounded-md bg-blue-700 hover:bg-blue-900 transition-colors"
+            className="rounded-md bg-blue-700 px-3 py-2 text-white hover:bg-blue-900 transition-colors"
             onClick={() => setMenuOpen(!menuOpen)}
           >
           ☰
@@ -373,9 +376,26 @@ useEffect(() => {
       </AnimatePresence>
 
       {/* ---- CONTENU PRINCIPAL ---- */}
-      <div className="flex-1 bg-[#FAFAFA] flex items-center justify-center p-4">
-        <div className="bg-white shadow-lg p-6 md:p-8 rounded-2xl w-full max-w-md flex flex-col items-center text-center">
-          <h2 className="text-xl font-bold mb-6 text-black">{t('guest.enterId')}</h2>
+      <div className="flex-1 bg-[#FAFAFA] flex items-start justify-center p-4 md:items-center">
+        <div className="bg-white shadow-lg p-5 md:p-8 rounded-2xl w-full max-w-md flex flex-col items-center text-center">
+          <h2 className="mb-4 text-xl font-semibold tracking-tight text-slate-900">{t('guest.enterId')}</h2>
+
+          <div className="mb-6 grid w-full grid-cols-3 gap-2">
+            <div className="rounded-xl bg-slate-50 px-2 py-3">
+              <p className="text-2xl font-bold text-slate-900">{countInvitePeople(invitesList)}</p>
+              <p className="mt-1 text-xs font-medium text-slate-500">{t('guest.expected')}</p>
+            </div>
+            <div className="rounded-xl bg-emerald-50 px-2 py-3">
+              <p className="text-2xl font-bold text-emerald-700">{countInvitePeopleByStatus(invitesList, 'P')}</p>
+              <p className="mt-1 text-xs font-medium text-emerald-700">{t('dashboard.present')}</p>
+            </div>
+            <div className="rounded-xl bg-rose-50 px-2 py-3">
+              <p className="text-2xl font-bold text-rose-700">
+                {Math.max(0, countInvitePeople(invitesList) - countInvitePeopleByStatus(invitesList, 'P'))}
+              </p>
+              <p className="mt-1 text-[11px] font-medium leading-tight text-rose-700">{t('guest.remaining')}</p>
+            </div>
+          </div>
 
           <form className="w-full" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-4 mb-4">

@@ -52,8 +52,8 @@ const handleSubmit = async (e) => {
 
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-center items-center bg-black bg-opacity-50">
-      <div className="relative p-8 bg-white rounded-lg shadow-md text-center w-[350px]">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black bg-opacity-50 p-0 sm:items-center sm:p-4">
+      <div className="relative w-full max-w-[350px] rounded-t-2xl bg-white p-6 text-center shadow-md sm:rounded-2xl sm:p-8">
         <button onClick={onClose} className="absolute top-4 right-4">
           <img className="w-8 h-8" src={close} alt="close-circle" />
         </button>

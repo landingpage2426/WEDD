@@ -1,6 +1,7 @@
 import Invite from "../../Models/Invite.js";
 import User from "../../Models/User.js";
 import { writeAudit } from "../../services/audit.js";
+import { getWeddingDateForScanner, isWeddingScanClosed } from "../../services/weddingScanWindow.js";
 
 const Presence = async (req, res) => {
   try {
@@ -66,10 +67,9 @@ const Presence = async (req, res) => {
       }
     }
 
-    // Vérifier si la date du mariage est passée
-    const user = await User.findById(req.user._id);
-    const dateMariage = user?.dateMariage || null;
-    const isDatePassed = dateMariage ? new Date(dateMariage) < new Date() : false;
+    // Le scan reste possible le jour du mariage et le lendemain.
+    const dateMariage = await getWeddingDateForScanner(req.user, User);
+    const isDatePassed = isWeddingScanClosed(dateMariage);
 
     if (isDatePassed) {
       return res.status(400).json({
@@ -83,6 +83,8 @@ const Presence = async (req, res) => {
 
     const guestName = `${invite.prenom || ''} ${invite.nom || ''}`.trim();
     const markAbsent = req.body?.markAbsent === true;
+    const scannerName = `${req.user.prenom || ''} ${req.user.nom || ''}`.trim() || req.user.email;
+    const scannedAt = new Date();
 
     if (markAbsent) {
       if (invite.status !== 'P') {
@@ -97,9 +99,19 @@ const Presence = async (req, res) => {
 
       await Invite.updateOne(
         { _id: invite._id },
-        { $set: { status: 'A' } }
+        {
+          $set: {
+            status: 'A',
+            exitAt: scannedAt,
+            exitByName: scannerName,
+            exitByRole: req.user.role,
+          },
+        }
       );
       invite.status = 'A';
+      invite.exitAt = scannedAt;
+      invite.exitByName = scannerName;
+      invite.exitByRole = req.user.role;
       await writeAudit({
         action: 'absence',
         actorId: req.user._id,
@@ -122,9 +134,25 @@ const Presence = async (req, res) => {
     if (!dejaPresent) {
       await Invite.updateOne(
         { _id: invite._id },
-        { $set: { status: 'P' } }
+        {
+          $set: {
+            status: 'P',
+            presenceAt: scannedAt,
+            presenceByName: scannerName,
+            presenceByRole: req.user.role,
+            exitAt: null,
+            exitByName: null,
+            exitByRole: null,
+          },
+        }
       );
       invite.status = 'P';
+      invite.presenceAt = scannedAt;
+      invite.presenceByName = scannerName;
+      invite.presenceByRole = req.user.role;
+      invite.exitAt = null;
+      invite.exitByName = null;
+      invite.exitByRole = null;
       await writeAudit({
         action: 'presence',
         actorId: req.user._id,

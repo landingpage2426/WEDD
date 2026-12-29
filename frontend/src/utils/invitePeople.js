@@ -76,7 +76,8 @@ export const formatInviteDisplayName = (invite) => {
   if (!invite) return '';
   const nom = formatBilletNom(invite.nom);
   if (isCouple(invite)) {
-    return `M. & Mme ${nom}`.trim();
+    const prenom = capitalizePrenom(invite.prenom && invite.prenom !== '-' ? invite.prenom : '');
+    return `M. & Mme ${nom} ${prenom}`.replace(/\s+/g, ' ').trim();
   }
 
   const titreMap = { M: 'M.', Mme: 'Mme', Mlle: 'Mlle' };
@@ -104,7 +105,6 @@ export const MAX_BILLET_LINE_CHARS = 36;
 
 export const getBilletLineText = (prenom = '', nom = '', titre = '') => {
   const nomFormat = formatBilletNom(nom);
-  if (isCouple(titre)) return nomFormat;
   const p = prenom && prenom !== '-' ? capitalizePrenom(prenom) : '';
   return `${nomFormat} ${p}`.replace(/\s+/g, ' ').trim();
 };

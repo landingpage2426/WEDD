@@ -68,13 +68,13 @@ function ModifierInvite({ invite, onClose, invites: invitesProp, tables: tablesP
   };
 
   return (
-    <div className="fixed inset-0 top-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-x-scroll">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl overflow-hidden mt-64">
-        <div className="bg-gradient-to-r from-blue-600 to-blue-500 p-5">
-          <h2 className="text-white text-xl font-bold text-center">{t('guest.editTitle')}</h2>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
+        <div className="bg-gradient-to-r from-blue-600 to-blue-500 p-4 sm:p-5">
+          <h2 className="text-center text-lg font-semibold text-white sm:text-xl">{t('guest.editTitle')}</h2>
         </div>
         
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
           <div className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{t('guest.civility')}</label>
@@ -96,7 +96,7 @@ function ModifierInvite({ invite, onClose, invites: invitesProp, tables: tablesP
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('guest.lastName')}</label>
                 <input

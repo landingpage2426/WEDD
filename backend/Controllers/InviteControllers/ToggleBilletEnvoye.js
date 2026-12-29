@@ -1,5 +1,6 @@
 import Invite from "../../Models/Invite.js";
 import { writeAudit } from "../../services/audit.js";
+import { actorStamp } from "../../services/actorStamp.js";
 
 const ToggleBilletEnvoye = async (req, res) => {
   try {
@@ -36,9 +37,18 @@ const ToggleBilletEnvoye = async (req, res) => {
       ? !invite.billetEnvoye
       : Boolean(req.body.billetEnvoye);
 
+    const actor = actorStamp(req.user);
+    const updatedAt = new Date();
     await Invite.updateOne(
       { _id: invite._id },
-      { $set: { billetEnvoye: nextValue } }
+      {
+        $set: {
+          billetEnvoye: nextValue,
+          updatedAt,
+          updatedByName: actor.name,
+          updatedByRole: actor.role,
+        },
+      }
     );
 
     await writeAudit({
@@ -52,7 +62,13 @@ const ToggleBilletEnvoye = async (req, res) => {
     return res.status(200).json({
       message: nextValue ? "Billet marqué comme envoyé" : "Billet marqué comme non envoyé",
       type: "success",
-      invite: { ...invite.toObject(), billetEnvoye: nextValue },
+      invite: {
+        ...invite.toObject(),
+        billetEnvoye: nextValue,
+        updatedAt,
+        updatedByName: actor.name,
+        updatedByRole: actor.role,
+      },
     });
   } catch (err) {
     console.error("Erreur lors de la mise à jour de l'envoi du billet :", err);

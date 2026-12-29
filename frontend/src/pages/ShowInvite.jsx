@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { nomsTables } from '../utils/NomsTables';
 import { formatInviteDisplayName, getInvitePersonCount, getInvitePhotoUrl, isCouple } from '../utils/invitePeople';
 import { useI18n } from '../i18n/I18nContext';
+import ScanTrace from '../components/ScanTrace';
 
 const noticeFromScan = (scanState) => {
   if (!scanState?.message) return null;
@@ -19,7 +20,7 @@ const noticeFromScan = (scanState) => {
   return null;
 };
 
-function PresencePopup({ kind, invite, confirming, leaving, onClose, onScanNext, onAskAbsent, onCancelConfirm, onConfirmAbsent, t }) {
+function PresencePopup({ kind, invite, confirming, leaving, onClose, onScanNext, onAskAbsent, onCancelConfirm, onConfirmAbsent, t, locale }) {
   const name = formatInviteDisplayName(invite) || '—';
   const tones = {
     present: {
@@ -74,6 +75,7 @@ function PresencePopup({ kind, invite, confirming, leaving, onClose, onScanNext,
         {invite?.nomTable && (
           <p className="mt-3 text-sm font-medium tracking-wide text-slate-500">Table {invite.nomTable}</p>
         )}
+        <ScanTrace invite={invite} t={t} locale={locale} />
 
         {kind === 'already' && confirming && (
           <p className="mt-5 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-950">{t('guest.confirmLeave')}</p>
@@ -116,7 +118,7 @@ function PresencePopup({ kind, invite, confirming, leaving, onClose, onScanNext,
 }
 
 function ShowInvite() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const location = useLocation();
   const state = location.state;
   const message = state?.message || null;
@@ -243,6 +245,7 @@ function ShowInvite() {
           onCancelConfirm={() => setConfirmingExit(false)}
           onConfirmAbsent={handleMarkAbsent}
           t={t}
+          locale={locale}
         />
       )}
       {/* Menu gauche */}
@@ -251,11 +254,11 @@ function ShowInvite() {
       </div>
 
         {/* ---- MOBILE HEADER + NAVIGATION ---- */}
-        <header className="bg-gray-100 text-white w-full p-4 flex justify-between items-center md:hidden">
-          <img src={logo} className="h-16 rounded-full" alt="logo-wedd" />
+        <header className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 bg-gray-100 px-3 py-2 md:hidden">
+          <img src={logo} className="h-11 rounded-full" alt="logo-wedd" />
           <Countdown />   
           <button
-            className="py-2 px-4 rounded-md bg-blue-700 hover:bg-blue-900 transition-colors"
+            className="rounded-md bg-blue-700 px-3 py-2 text-white hover:bg-blue-900 transition-colors"
             onClick={() => setMenuOpen(!menuOpen)}
           >
           ☰
@@ -285,8 +288,8 @@ function ShowInvite() {
       </AnimatePresence>
 
       {/* Contenu principal */}
-      <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="bg-white shadow-xl p-6 md:p-10 rounded-2xl w-full max-w-lg text-center border border-pink-200 transform transition-all hover:shadow-2xl">
+      <div className="flex-1 flex items-start justify-center p-4 sm:p-8 md:items-center">
+        <div className="bg-white shadow-xl p-5 md:p-10 rounded-2xl w-full max-w-lg text-center border border-pink-200 transform transition-all hover:shadow-2xl">
           {error ? (
             <div className={`p-4 rounded-lg ${error.includes('⛔') ? 'bg-red-50 border-l-4 border-red-500' : error.includes('🔐') ? 'bg-yellow-50 border-l-4 border-yellow-500' : 'bg-gray-50 border-l-4 border-gray-500'}`}>
               <p className={`font-medium ${error.includes('⛔') ? 'text-red-700' : error.includes('🔐') ? 'text-yellow-700' : 'text-gray-700'}`}>
@@ -333,6 +336,8 @@ function ShowInvite() {
                   </p>
                 </div>
               </div>
+
+              <ScanTrace invite={invite} t={t} locale={locale} />
 
               {isDatePassed && (
                 <div className="p-4 rounded-lg mb-6 bg-red-50 border-2 border-red-300">

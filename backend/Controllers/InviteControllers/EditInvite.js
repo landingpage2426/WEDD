@@ -1,4 +1,5 @@
 import Invite from "../../Models/Invite.js";
+import { actorStamp } from "../../services/actorStamp.js";
 
 
 const EditInvite = async (req, res) => {
@@ -14,6 +15,7 @@ const EditInvite = async (req, res) => {
       });
     }
 
+    const actor = actorStamp(req.user);
     const updatedFields = {
       titre,
       nom,
@@ -22,6 +24,9 @@ const EditInvite = async (req, res) => {
       email: email || '',
       nomTable: nomTable ? String(nomTable).trim().toUpperCase() : nomTable,
       status: status === 'P' ? 'P' : 'A',
+      updatedAt: new Date(),
+      updatedByName: actor.name,
+      updatedByRole: actor.role,
     };
 
     if (req.file) {

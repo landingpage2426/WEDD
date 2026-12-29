@@ -242,11 +242,11 @@ const handleLogout = async () => {
         </div>
 
         {/* ---- MOBILE HEADER + NAVIGATION ---- */}
-        <header className="bg-gray-100 text-white w-full p-4 flex justify-between items-center md:hidden">
-          <img src={logo} className="h-16 rounded-full" alt="logo-wedd" />
+        <header className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 bg-gray-100 px-3 py-2 md:hidden">
+          <img src={logo} className="h-11 rounded-full" alt="logo-wedd" />
           {!isAdmin && <Countdown />}
           <button
-            className="py-2 px-4 rounded-md bg-blue-700 hover:bg-blue-900 transition-colors"
+            className="rounded-md bg-blue-700 px-3 py-2 text-white hover:bg-blue-900 transition-colors"
             onClick={() => setMenuOpen(!menuOpen)}
           >
           ☰
@@ -285,9 +285,9 @@ const handleLogout = async () => {
       </AnimatePresence>
       
 
-      <div className="flex flex-col bg-gray-50 items-center min-h-screen w-full max-w-3xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-  <div className="w-full bg-white rounded-lg shadow-md p-6 sm:p-8">
-    <h1 className="text-3xl font-bold text-gray-800 mb-8 text-center">
+      <div className="flex flex-col bg-gray-50 items-center min-h-screen w-full max-w-3xl mx-auto py-4 px-3 sm:px-6 sm:py-8 lg:px-8">
+  <div className="w-full bg-white rounded-2xl shadow-md p-5 sm:p-8">
+    <h1 className="mb-6 text-center text-2xl font-semibold tracking-tight text-slate-900 sm:mb-8 sm:text-3xl">
       {t('profile.title')}
     </h1>
 
