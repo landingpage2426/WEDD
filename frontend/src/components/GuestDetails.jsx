@@ -1,4 +1,4 @@
-import { formatInviteDisplayName, formatTitreLabel, getInvitePersonCount, getInvitePhotoUrl } from '../utils/invitePeople';
+import { formatTitreLabel, getInvitePersonCount } from '../utils/invitePeople';
 import { formatScanMoment, inviteCreatedAt, scannerLabel } from '../utils/scanInfo';
 
 function DetailItem({ label, value }) {
@@ -27,26 +27,13 @@ function HistoryItem({ title, person, tone }) {
   );
 }
 
-export default function GuestDetails({ invite, apiUrl, t, locale }) {
+export default function GuestDetails({ invite, t, locale }) {
   const createdAt = inviteCreatedAt(invite);
   const phone = invite.telephone ? `+237 ${invite.telephone}` : t('guest.notSpecified');
 
   return (
     <div className="rounded-2xl border border-rose-100 bg-slate-50/40 p-3 sm:p-4">
-      <div className="mb-3 flex items-center gap-3">
-        <img
-          src={getInvitePhotoUrl(invite, apiUrl)}
-          alt={formatInviteDisplayName(invite)}
-          className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-rose-100"
-          onError={(e) => {
-            e.target.src = `https://ui-avatars.com/api/?name=${invite.nom} ${invite.prenom}&background=random`;
-          }}
-        />
-        <div className="min-w-0">
-          <p className="break-words text-[15px] font-semibold tracking-tight text-slate-900">{formatInviteDisplayName(invite)}</p>
-          <p className="text-xs text-slate-500">{t('guest.details')}</p>
-        </div>
-      </div>
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{t('guest.details')}</p>
 
       <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
         <div className="grid grid-cols-2 gap-2">
@@ -54,15 +41,7 @@ export default function GuestDetails({ invite, apiUrl, t, locale }) {
             <DetailItem label={t('guest.titleLabel')} value={formatTitreLabel(invite.titre) || t('guest.notSpecified')} />
           </div>
           <DetailItem label={t('guest.people')} value={String(getInvitePersonCount(invite))} />
-          <div className="sm:hidden">
-            <DetailItem label="ID" value={invite.inviteId || t('guest.notSpecified')} />
-          </div>
-          <div className="col-span-2">
-            <DetailItem label={t('guest.fullName')} value={formatInviteDisplayName(invite) || t('guest.notSpecified')} />
-          </div>
-          <div className="hidden sm:block">
-            <DetailItem label="ID" value={invite.inviteId || t('guest.notSpecified')} />
-          </div>
+          <DetailItem label="ID" value={invite.inviteId || t('guest.notSpecified')} />
           <DetailItem label={t('guest.tableLabel')} value={invite.nomTable || t('guest.tablePending')} />
           <DetailItem label={t('guest.phoneLabel')} value={phone} />
           <div className="col-span-2 sm:col-span-1">

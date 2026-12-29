@@ -92,7 +92,7 @@ function Table({ invites, apiUrl, onEditInvite, handleDeleteInvite, userRole, on
 
             {expandedRow === invite._id && (
               <div className="mt-3 space-y-3">
-                <GuestDetails invite={invite} apiUrl={apiUrl} t={t} locale={locale} />
+                <GuestDetails invite={invite} t={t} locale={locale} />
                 {(userRole === 'client' || userRole === 'manager') && (
                   <div className="grid grid-cols-2 gap-2">
                     <button type="button" onClick={() => onEditInvite(invite)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700">Modifier</button>
@@ -256,7 +256,7 @@ function Table({ invites, apiUrl, onEditInvite, handleDeleteInvite, userRole, on
                           </div>
                         )}
                         <div className="space-y-4">
-                          <GuestDetails invite={invite} apiUrl={apiUrl} t={t} locale={locale} />
+                          <GuestDetails invite={invite} t={t} locale={locale} />
                           <div>
                             {(userRole === 'client' || userRole === 'manager') && (
                               <div className="flex flex-wrap gap-2">
